@@ -6,6 +6,9 @@ on:
   #pull_request:
 #no need for these now as i dont want t0o buirn creadits and iwll add back for acvtyually product but for demo i want to run itb on my comand
 
+permissions:
+    contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -149,3 +152,11 @@ jobs:
           path: |
             tests/test_results.xml
             tests/failure.log
+        
+      - name: Notify Slack
+        if: failure()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RESULTS_PATH: tests/test_results.xml
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: uv run python agent_demo/notify.py
