@@ -1,1 +1,57 @@
+"""Post failed tests to Slack, with the advisor's suggestion as a thread reply."""
+import os
+import re
+import xml.etree.ElementTree as ET
 
+RESULTS = os.environ.get("RESULTS_PATH", "test_results.xml")
+ADVICE = "advice.md"
+MAX_TESTS = 10
+MAX_ADVICE = 3000
+
+
+def failed_tests():
+    root = ET.parse(RESULTS).getroot()
+    failed = []
+    for case in root.iter("testcase"):
+        if case.find("failure") is not None or case.find("error") is not None:
+            failed.append(f"{case.get('classname')}::{case.get('name')}")
+    return failed
+
+
+def read_advice():
+    if not os.path.exists(ADVICE):
+        return ""
+    with open(ADVICE, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    text = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
+    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    text = text.replace("**", "*")
+    return text[:MAX_ADVICE]
+
+
+def main():
+    failed = failed_tests()
+    if not failed:
+        print("No failed tests, nothing to send.")
+        return
+
+    lines = [f":x: {len(failed)} test(s) failed"]
+    lines += [f"- {name}" for name in failed[:MAX_TESTS]]
+
+    advice = read_advice()
+    if advice:
+        lines += ["", "*Suggested fix (not validated)*", advice]
+    else:
+        lines += ["", "No suggestion available."]
+    lines += ["", os.environ.get("RUN_URL", "")]
+
+    client = WebClient(token=os.environ["SLACK_BOT_TOKEN"])
+    client.chat_postMessage(
+        channel=os.environ["SLACK_CHANNEL_ID"],
+        text="\n".join(lines),
+    )
+    print("Posted to Slack")
+
+
+if __name__ == "__main__":
+    main()
