@@ -44,13 +44,14 @@ def main():
     else:
         lines += ["", "No suggestion available."]
     lines += ["", os.environ.get("RUN_URL", "")]
+    message="\n".join(lines)
+    webhookURL=os.environ.get("SLACK_WEBHOOK_URL", "")
 
-    client = WebClient(token=os.environ["SLACK_BOT_TOKEN"])
-    client.chat_postMessage(
-        channel=os.environ["SLACK_CHANNEL_ID"],
-        text="\n".join(lines),
-    )
-    print("Posted to Slack")
+    if not webhookURL:
+        print("no webhookURL")
+        print(message)
+        return
+    print("Would send to Slack")
 
 
 if __name__ == "__main__":
