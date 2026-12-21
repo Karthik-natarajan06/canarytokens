@@ -37,9 +37,23 @@ def read_advice():
     text = slack_text(text)
     return text
 
+def deliver(message):
+    webhookURL = os.environ.get("SLACK_WEBHOOK_URL", "")
+    if not webhookURL:
+        print("no webhookURL")
+        print(message)
+        return
+    print("Would send to Slack")
+
 
 def main():
-    failed = failed_tests()
+    try:
+        failed = failed_tests()
+    except (FileNotFoundError, ET.ParseError) as e:
+        run_url = os.environ.get("RUN_URL", "")
+        deliver(f":warning: No usable test results, so the run may have crashed before pytest finished. Reason: {e}. Run: {run_url}")
+        return
+
     if not failed:
         print("No failed tests, nothing to send.")
         return
@@ -57,13 +71,7 @@ def main():
         lines += ["", "No suggestion available."]
     lines += ["", os.environ.get("RUN_URL", "")]
     message="\n".join(lines)
-    webhookURL=os.environ.get("SLACK_WEBHOOK_URL", "")
-
-    if not webhookURL:
-        print("no webhookURL")
-        print(message)
-        return
-    print("Would send to Slack")
+    deliver(message)
 
 
 if __name__ == "__main__":
