@@ -7,6 +7,12 @@ RESULTS = os.environ.get("RESULTS_PATH", "test_results.xml")
 ADVICE = "advice.md"
 MAX_TESTS = 10
 MAX_ADVICE = 3000
+MAX_NAME = 150
+
+def short_name(name):
+    if len(name) > MAX_NAME:
+        return name[:MAX_NAME] + "..."
+    return name
 
 
 def failed_tests():
@@ -17,16 +23,19 @@ def failed_tests():
             failed.append(f"{case.get('classname')}::{case.get('name')}")
     return failed
 
+def slack_text(text):
+    text = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
+    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    text = text.replace("**", "*")
+    return text
 
 def read_advice():
     if not os.path.exists(ADVICE):
         return ""
     with open(ADVICE, encoding="utf-8", errors="replace") as f:
-        text = f.read()
-    text = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
-    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    text = text.replace("**", "*")
-    return text[:MAX_ADVICE]
+        text = f.read()[:MAX_ADVICE]
+    text = slack_text(text)
+    return text
 
 
 def main():
@@ -36,7 +45,10 @@ def main():
         return
 
     lines = [f":x: {len(failed)} test(s) failed"]
-    lines += [f"- {name}" for name in failed[:MAX_TESTS]]
+    lines += [f"- {slack_text(short_name(name))}" for name in failed[:MAX_TESTS]]
+    if len(failed) > MAX_TESTS:
+        lines += [f"- and {len(failed) - MAX_TESTS} more..."]
+
 
     advice = read_advice()
     if advice:
