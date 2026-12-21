@@ -2,6 +2,7 @@
 import os
 import re
 import xml.etree.ElementTree as ET
+import requests
 
 RESULTS = os.environ.get("RESULTS_PATH", "test_results.xml")
 ADVICE = "advice.md"
@@ -43,7 +44,15 @@ def deliver(message):
         print("no webhookURL")
         print(message)
         return
-    print("Would send to Slack")
+    
+    try:
+        response = requests.post(webhookURL, json={"text": message}, timeout=10)
+        response.raise_for_status()
+    except requests.RequestException as e:
+        status = e.response.status_code if e.response is not None else "no response"
+        print(f"Slack post failed ({status})")
+        raise SystemExit(1)
+    print("Sent to Slack")
 
 
 def main():
