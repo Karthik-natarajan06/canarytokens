@@ -1,4 +1,4 @@
-"""Post failed tests to Slack, with the advisor's suggestion as a thread reply."""
+"""Post failed tests to Slack, with the advisor's suggestion as a post."""
 import os
 import re
 import xml.etree.ElementTree as ET
