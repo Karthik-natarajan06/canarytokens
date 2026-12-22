@@ -104,6 +104,7 @@ jobs:
         shell: bash
         #why do i need shell: bash here?
         run: |
+          exit 1
           mv frontend/frontend.env.dist frontend/frontend.env
           mv switchboard/switchboard.env.dist switchboard/switchboard.env
           #export CANARY_AWSID_URL=$(aws ssm get-parameter --name "/staging/awsid_url" --with-decryption --region eu-west-1 | jq -r '.Parameter.Value')
