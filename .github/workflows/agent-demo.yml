@@ -2,8 +2,6 @@ name: Demo
 
 on:
   workflow_dispatch: #GitHub Actions manual trigger
-  #push:
-  #pull_request:
 #no need for these now as i dont want t0o buirn creadits and iwll add back for acvtyually product but for demo i want to run itb on my comand
 
 permissions:
@@ -16,7 +14,6 @@ jobs:
       redis:
         # TODO: ensure this is identical to whatever is in the compose files. Simple linter should suffice.
         image: redis@sha256:03f00cd789243846888e2f834c762f53b224b9970b434a192b0f6b533d7e219c
-        #
         ports:
           # Opens tcp port 6379 on the host and service container
           - 6379:6379
@@ -33,40 +30,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-
-      #- name: Set up Python ${{ matrix.python-version }}
-        #uses: actions/setup-python@v5
-        #with:
-          #python-version: ${{ matrix.python-version }}
-          #cache: pip
-          #cache-dependency-path: pyproject.toml
-      #repo uses uv not pip and does cachiung ist own way
-
-      #- name: Set up Python ${{ matrix.python-version }}
-        #uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        #with:
-         # python-version: ${{ matrix.python-version }}
-      #- uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
-     #   with:
-    #      version: "0.13.4"
-
-  #    - name: Install dependencies
-  #      run: |
-  #        python -m pip install --upgrade pip
-  #        pip install -e ".[dev]"
-
-  #    - name: Run tests
-  #      shell: bash
- #       run: pytest -v --junitxml=test_results.xml 2>&1 | tee failure.log
-
-    #  - uses: actions/upload-artifact@v4
-  #      if: always()
-#        with:
- #         name: results-${{ matrix.python-version }}
-#          path: |
- #           test_results.xml
-#            failure.log
-      #got every change from test.yml
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -100,18 +63,11 @@ jobs:
           CANARY_ALERT_EMAIL_FROM_ADDRESS: noreply@syruppdfs.com
           CANARY_ALERT_EMAIL_FROM_DISPLAY: Canarytoken Mail
           CANARY_ALERT_EMAIL_SUBJECT: Your Canarytoken was Triggered
-        # Here we gather coverage info on all tests.
         shell: bash
         #why do i need shell: bash here?
         run: |
           mv frontend/frontend.env.dist frontend/frontend.env
           mv switchboard/switchboard.env.dist switchboard/switchboard.env
-          #export CANARY_AWSID_URL=$(aws ssm get-parameter --name "/staging/awsid_url" --with-decryption --region eu-west-1 | jq -r '.Parameter.Value')
-          #export CANARY_TESTING_AWS_ACCESS_KEY_ID=${{ secrets.TESTING_AWS_ACCESS_KEY_ID }}
-          #export CANARY_TESTING_AWS_SECRET_ACCESS_KEY=${{ secrets.TESTING_AWS_SECRET_ACCESS_KEY }}
-          #export CANARY_SENDGRID_API_KEY=${{ secrets.TESTING_SENDGRID_API_KEY }}
-          #export CANARY_MAILGUN_API_KEY=${{ secrets.TESTING_MAILGUN_API_KEY }}
-          #not used as secrets aren't in file and aws has no login for it
           export CANARY_SENTRY_ENVIRONMENT=ci
           export CANARY_WEB_IMAGE_UPLOAD_PATH=../uploads
           export CANARY_WEBDAV_SERVER=test
@@ -120,30 +76,6 @@ jobs:
           export CANARY_CLOUDFLARE_NAMESPACE=test
           cd tests
           uv run -m pytest units -v  --junitxml=test_results.xml 2>&1 | tee failure.log
-          #why do i need  --junitxml=test_results.xml 2>&1 | tee failure.log
-          #change coverage to pytest ans coeverage isnt done here
-
-      #- name: Check coverage is over threshold percentage for unit tests
-        # Here we check coverage info on all tests
-      #removes as all aws copde wont ruyn and thus will be bellow 75% and adds nothing to what teh agent reads
-        #run: |
-          #cd tests
-          #uv run coverage report --omit="integration/test_custom_binary.py,integration/test_sql_server_token.py" --fail-under 75
-
-
-      #- name: Run integration tests (against local V3)
-        #run: |
-          #redis-cli flushall
-         # mkdir uploads
-         # make switchboard &
-        #  make frontend &
-       #  cd tests
-       #   sleep 10
-       #   export TEST_NETWORK=`docker network ls | grep git | python -c "from sys import stdin; print(stdin.read().split()[1])"`
-       #   export CANARY_AWS_INFRA_AWS_REGION=eu-west-1
-
-        #  LIVE=False uv run coverage run  --source=../canarytokens --omit=integration/test_custom_binary.py -m pytest integration -v
-#likely to fail now find why? Thus leave out
       
       - uses: actions/upload-artifact@v4
         if: always()
@@ -159,4 +91,4 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           RESULTS_PATH: tests/test_results.xml
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: uv run python agent_demo/notify.py
+        run: uv run --no-project --with requests python agent_demo/notify.py
