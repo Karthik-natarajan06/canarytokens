@@ -1,0 +1,15 @@
+name: Model check
+
+on:
+  workflow_dispatch:           
+permissions: {}           # this job needs no GitHub access at all
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5    # stop it if the model hangs
+    steps:
+      - name: Install OpenCode
+        run: curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.7
+      - name: Ask the model
+        run: opencode run --standalone -m opencode/deepseek-v4.1-flash-free "Reply with only the word OK"
