@@ -1,8 +1,8 @@
 name: Demo
 
 on:
+ # Manual only: I choose when it runs, so it doesn't use up Actions credits.
   workflow_dispatch: #GitHub Actions manual trigger
-#no need for these now as i dont want t0o buirn creadits and iwll add back for acvtyually product but for demo i want to run itb on my comand
 
 permissions:
     contents: read
@@ -63,8 +63,9 @@ jobs:
           CANARY_ALERT_EMAIL_FROM_ADDRESS: noreply@syruppdfs.com
           CANARY_ALERT_EMAIL_FROM_DISPLAY: Canarytoken Mail
           CANARY_ALERT_EMAIL_SUBJECT: Your Canarytoken was Triggered
+        # shell: bash turns on pipefail. Without it, GitHub only sees tee's result,
+        # so failing tests would look green and Slack would never be told.
         shell: bash
-        #why do i need shell: bash here?
         run: |
           mv frontend/frontend.env.dist frontend/frontend.env
           mv switchboard/switchboard.env.dist switchboard/switchboard.env
@@ -75,9 +76,11 @@ jobs:
           export CANARY_CLOUDFLARE_API_TOKEN=test
           export CANARY_CLOUDFLARE_NAMESPACE=test
           cd tests
+          # The XML is for notify.py to read. tee saves the full log and still shows it live in Actions.
           uv run -m pytest units -v  --junitxml=test_results.xml 2>&1 | tee failure.log
       
       - uses: actions/upload-artifact@v4
+        # Upload even when tests fail, because that's when I need the results most.
         if: always()
         with:
           name: results-${{ matrix.python-version }}
@@ -86,6 +89,8 @@ jobs:
             tests/failure.log
         
       - name: Notify Slack
+        # Runs only if an earlier step failed. Without this line, GitHub would skip it
+        # after a failure, so a crash would be silent.
         if: failure()
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
