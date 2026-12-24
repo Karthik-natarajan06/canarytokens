@@ -107,13 +107,22 @@ jobs:
       - name: Install OpenCode
         run: curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.7
       - name: Ask the advisor
-        run: opencode run --standalone --agent advisor -m opencode/deepseek-v4.1-flash-free "Explain the failures in tests/test_results.xml" > advice.md
+        run: opencode run --standalone --agent advisor -m opencode/deepseek-v4.1-flash-free "Explain the failures in tests/test_results.xml" > advice.md 2> agent.log
+      - name: Show the agent log
+        if: always()
+        run: cat agent.log
       - name: Show the advice
         run: cat advice.md
       - uses: actions/upload-artifact@v4
         with:
           name: advice
           path: advice.md
+      # Keep the log even if the model failed: it shows what the agent did.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-log
+          path: agent.log
 
   notify:
     needs: [test, advise]
