@@ -88,15 +88,6 @@ jobs:
             tests/test_results.xml
             tests/failure.log
         
-      - name: Notify Slack
-        # Runs only if an earlier step failed. Without this line, GitHub would skip it
-        # after a failure, so a crash would be silent.
-        if: failure()
-        env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          RESULTS_PATH: tests/test_results.xml
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: uv run --no-project --with requests python agent_demo/notify.py
 
 
   advise:
@@ -123,3 +114,32 @@ jobs:
         with:
           name: advice
           path: advice.md
+
+  notify:
+    needs: [test, advise]
+    # Run even if advise failed: the alert matters more than the advice.
+    if: always() && needs.test.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        continue-on-error: true    # after a crash there are no results
+        with:
+          name: results-3.13
+          path: tests
+      - uses: actions/download-artifact@v4
+        continue-on-error: true    # if the model was down there is no advice
+        with:
+          name: advice
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.4"
+      - name: Notify Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RESULTS_PATH: tests/test_results.xml
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: uv run --no-project --with requests python agent_demo/notify.py
