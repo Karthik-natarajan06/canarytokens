@@ -97,3 +97,29 @@ jobs:
           RESULTS_PATH: tests/test_results.xml
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: uv run --no-project --with requests python agent_demo/notify.py
+
+
+  advise:
+    needs: test           # wait for the test job
+    if: failure()         # only run if the tests failed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # No secrets in this job: the agent reads text an attacker could influence.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false   # don't leave a GitHub token where the agent can read it
+      - uses: actions/download-artifact@v4
+        with:
+          name: results-3.13
+          path: tests
+      - name: Install OpenCode
+        run: curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.7
+      - name: Ask the advisor
+        run: opencode run --standalone --agent advisor -m opencode/deepseek-v4.1-flash-free "Explain the failures in tests/test_results.xml" > advice.md
+      - name: Show the advice
+        run: cat advice.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: advice
+          path: advice.md
