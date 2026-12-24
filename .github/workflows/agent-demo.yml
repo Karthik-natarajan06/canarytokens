@@ -107,7 +107,7 @@ jobs:
       - name: Install OpenCode
         run: curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.7
       - name: Ask the advisor
-        run: opencode run --standalone --agent advisor -m opencode/deepseek-v4.1-flash-free "Explain the failures in tests/test_results.xml" > advice.md
+        run: opencode run --standalone --agent advisor -m opencode/not-a-real-model "Explain the failures in tests/test_results.xml" > advice.md
       - name: Show the advice
         run: cat advice.md
       - uses: actions/upload-artifact@v4
