@@ -78,10 +78,16 @@ jobs:
           cd tests
           # The XML is for notify.py to read. tee saves the full log and still shows it live in Actions.
           uv run -m pytest units -v  --junitxml=test_results.xml 2>&1 | tee failure.log
-      
-      - uses: actions/upload-artifact@v4
-        # Upload even when tests fail, because that's when I need the results most.
+
+      # Remove secrets before anything is saved, sent to the model or posted.
+      - name: Scrub results
+        id: scrub
         if: always()
+        run: python3 agent_demo/scrub.py tests/test_results.xml tests/failure.log
+
+      - uses: actions/upload-artifact@v4
+        # Upload even when tests fail, but only if scrubbing worked.
+        if: always() && steps.scrub.outcome == 'success'
         with:
           name: results-${{ matrix.python-version }}
           path: |
