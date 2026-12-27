@@ -8,6 +8,8 @@ import sys
 PATTERNS = [
     (r"https://hooks\.slack\.com/services/[\w/-]+", "[SLACK WEBHOOK REMOVED]"),
     (r"https://discord\.com/api/webhooks/[\w/-]+", "[DISCORD WEBHOOK REMOVED]"),
+    (r"https://chat\.googleapis\.com/v1/spaces/[^\s\"'<>\]]+", "[GOOGLE CHAT WEBHOOK REMOVED]"),
+    (r"https://[\w.-]+\.powerplatform\.com[^\s\"'<>\]]+", "[TEAMS WEBHOOK REMOVED]"),
 ]
 
 
