@@ -112,6 +112,8 @@ jobs:
           path: tests
       - name: Install OpenCode
         run: curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.7
+      - name: Give the agent only the XML
+        run: rm -f tests/failure.log
             # Second wall: the agent runs in a throwaway container that holds only the code and results.
       - name: Ask the advisor
         run: |
