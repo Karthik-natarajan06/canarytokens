@@ -138,4 +138,5 @@ def zipinfo_contents_replace(
 
 
 def format_time_for_doc(time):
-    return time.strftime("%Y-%m-%d") + "T" + time.strftime("%H:%M:%S") + "Z"
+    """Newer Office versions expect milliseconds in document timestamps."""
+    return time.strftime("%Y-%m-%d") + "T" + time.strftime("%H:%M:%S") + ".000Z"

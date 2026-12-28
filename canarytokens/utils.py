@@ -103,7 +103,7 @@ def get_src_ip_continent(geo_data: dict) -> str:
     # AQ is the ISO 3166-2 code for Antarctica, and is returned from IPinfo,
     # but it's not included in pycountry_convert.
     if country == "AQ":
-        return "AN"
+        return "NA"
     try:
         return pycountry_convert.country_alpha2_to_continent_code(country)
     except KeyError:
