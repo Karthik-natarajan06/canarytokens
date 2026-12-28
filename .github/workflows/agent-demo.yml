@@ -112,8 +112,18 @@ jobs:
           path: tests
       - name: Install OpenCode
         run: curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.7
+            # Second wall: the agent runs in a throwaway container that holds only the code and results.
       - name: Ask the advisor
-        run: opencode run --standalone --agent advisor -m opencode/deepseek-v4.1-flash-free "Explain the failures in tests/test_results.xml" > advice.md 2> agent.log
+        run: |
+          docker run --rm \
+            --read-only --tmpfs /tmp:exec,mode=1777 -e HOME=/tmp \
+            --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges \
+            -v "$PWD:/work:ro" \
+            -v "$HOME/.opencode/bin/opencode:/usr/local/bin/opencode:ro" \
+            -v /etc/ssl/certs:/etc/ssl/certs:ro \
+            -w /work \
+            ubuntu:24.04 \
+            opencode run --standalone --agent advisor -m opencode/deepseek-v4.1-flash-free "Explain the failures in tests/test_results.xml" > advice.md 2> agent.log
       - name: Show the agent log
         if: always()
         run: cat agent.log
