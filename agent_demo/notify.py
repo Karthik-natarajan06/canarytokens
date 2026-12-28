@@ -55,7 +55,7 @@ def deliver(message):
     except requests.RequestException as e:
         status = e.response.status_code if e.response is not None else "no response"
         print(f"Slack post failed ({status})")
-        return
+        raise SystemExit(1)  # the alert didn't get through, so show red
     print("Sent to Slack")
 
 
