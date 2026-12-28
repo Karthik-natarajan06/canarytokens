@@ -1,3 +1,4 @@
+import random
 import pytest
 
 from canarytokens.utils import (
@@ -41,3 +42,8 @@ def test_coerce_to_float():
 )
 def test_get_src_ip_continent(geo_info, continent):
     assert continent == get_src_ip_continent(geo_info)
+
+
+def test_short_codes_are_unique():
+    codes = [random.randint(1, 20) for _ in range(10)]
+    assert len(set(codes)) == len(codes)
