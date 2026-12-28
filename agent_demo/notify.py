@@ -24,6 +24,10 @@ def failed_tests():
             failed.append(f"{case.get('classname')}::{case.get('name')}")
     return failed
 
+def counts():
+    suite = next(ET.parse(RESULTS).getroot().iter("testsuite"))
+    return suite.get("failures"), suite.get("errors")
+
 def slack_text(text):
     text = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
     text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -43,7 +47,7 @@ def deliver(message):
     if not webhookURL:
         print("no webhookURL")
         print(message)
-        return
+        raise SystemExit(1)#what does raise do?
     
     try:
         response = requests.post(webhookURL, json={"text": message}, timeout=10)
@@ -51,7 +55,7 @@ def deliver(message):
     except requests.RequestException as e:
         status = e.response.status_code if e.response is not None else "no response"
         print(f"Slack post failed ({status})")
-        raise SystemExit(1)
+        return
     print("Sent to Slack")
 
 
@@ -67,7 +71,8 @@ def main():
         print("No failed tests, nothing to send.")
         return
 
-    lines = [f":x: {len(failed)} test(s) failed"]
+    failures, errors = counts()
+    lines = [f":x: {failures} failure(s) and {errors} error(s) found"]
     lines += [f"- {slack_text(short_name(name))}" for name in failed[:MAX_TESTS]]
     if len(failed) > MAX_TESTS:
         lines += [f"- and {len(failed) - MAX_TESTS} more..."]
